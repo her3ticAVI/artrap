@@ -1,12 +1,7 @@
-# Security Policy
+# Security
 
-## Supported Versions
+Found a way to break out of a decoy, crash GoSpoof or reach the real machine? Please report it in private: open this repository's **Security** tab and choose **Report a vulnerability**. Do not open a public issue for it.
 
-The following versio(s) are supported.
+The latest release is the supported one.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.x.x   | :white_check_mark: |
-
-## Something Broke?
-Create a new issue to have it addressed.
+Ways to recognize GoSpoof as fake are not vulnerabilities. Those are welcome as normal issues.

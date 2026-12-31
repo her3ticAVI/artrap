@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ["v3.*", "v4.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cmd/gospoof/go.mod
+          cache: false
+      - name: Test
+        working-directory: cmd/gospoof
+        run: go vet . && go test .
+      - name: Build
+        working-directory: cmd/gospoof
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p /tmp/out
+          for t in linux/amd64 linux/arm64 windows/amd64 darwin/arm64; do
+            os=${t%/*}; arch=${t#*/}; ext=; [ $os = windows ] && ext=.exe
+            GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o /tmp/out/goSpoof_${os}_${arch}$ext .
+          done
+          cd /tmp/out && sha256sum * > checksums.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" /tmp/out/* --title "GoSpoof $GITHUB_REF_NAME" --generate-notes --verify-tag
