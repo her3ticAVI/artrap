@@ -38,11 +38,11 @@ func TestSinkFormats(t *testing.T) {
 		{"slack %s/services/x", "/services/x", "", `"text":"*ARTEX detected from 192.0.2.1*`},
 		{"teams %s/w", "/w", "", `"contentType":"application/vnd.microsoft.card.adaptive"`},
 		{"discord %s/w", "/w", "", `"content":"**ARTEX detected from 192.0.2.1**`},
-		{"pagerduty %s/v2/enqueue key=K", "/v2/enqueue", "", `"dedup_key":"gospoof-192.0.2.1"`},
+		{"pagerduty %s/v2/enqueue key=K", "/v2/enqueue", "", `"dedup_key":"artrap-192.0.2.1"`},
 		{"splunk %s token=T index=sec", "/services/collector/event", "Splunk T", `"index":"sec"`},
-		{"elastic %s key=K", "/gospoof/_doc", "ApiKey K", `"source":{"ip":"192.0.2.1"}`},
+		{"elastic %s key=K", "/artrap/_doc", "ApiKey K", `"source":{"ip":"192.0.2.1"}`},
 		{"elastic %s user=u pass=p index=a", "/a/_doc", "Basic dTpw", `"@timestamp"`},
-		{"datadog %s key=K", "/api/v2/logs", "", `"ddsource":"gospoof"`},
+		{"datadog %s key=K", "/api/v2/logs", "", `"ddsource":"artrap"`},
 		{"loki %s", "/loki/api/v1/push", "", `"verdict":"artex-likely"`},
 		{"webhook %s/h token=T", "/h", "Bearer T", `"src_ip":"192.0.2.1"`},
 	} {
@@ -75,7 +75,7 @@ func TestSyslog(t *testing.T) {
 			t.Errorf("%s: %q", f, l)
 		}
 	}
-	if l := syslogLine(sampleAlert(), ""); !strings.HasPrefix(l, "<130>") || !strings.Contains(l, " CEF:0|GoSpoof|GoSpoof|3|artex-likely|ARTEX detected from 192.0.2.1|10|src=192.0.2.1 ") {
+	if l := syslogLine(sampleAlert(), ""); !strings.HasPrefix(l, "<130>") || !strings.Contains(l, " CEF:0|Artrap|Artrap|3|artex-likely|ARTEX detected from 192.0.2.1|10|src=192.0.2.1 ") {
 		t.Error(l)
 	}
 	u, err := net.ListenPacket("udp", "127.0.0.1:0")
@@ -152,7 +152,7 @@ func TestAlertOncePerVerdict(t *testing.T) {
 	}
 	srv := httptest.NewServer(dashboard(d).Handler)
 	defer srv.Close()
-	for p, want := range map[string]string{"/metrics": `gospoof_alerts_total{verdict="artex-likely"} 1`, "/blocklist.txt": "203.0.113.9\n"} {
+	for p, want := range map[string]string{"/metrics": `artrap_alerts_total{verdict="artex-likely"} 1`, "/blocklist.txt": "203.0.113.9\n"} {
 		r, err := http.Get(srv.URL + p)
 		if err != nil {
 			t.Fatal(err)
@@ -174,7 +174,7 @@ func TestWindowsBlocking(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		got = append(got, <-ch)
 	}
-	if got[1] != "add rule name=GoSpoof block dir=in action=block protocol=TCP localport=445,3389 remoteip=203.0.113.9" || got[2] != "delete rule name=GoSpoof block remoteip=203.0.113.9" {
+	if got[1] != "add rule name=Artrap block dir=in action=block protocol=TCP localport=445,3389 remoteip=203.0.113.9" || got[2] != "delete rule name=Artrap block remoteip=203.0.113.9" {
 		t.Error(got)
 	}
 }

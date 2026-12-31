@@ -37,16 +37,16 @@ func dashboard(d *detector) *http.Server {
 				blocked++
 			}
 		}
-		fmt.Fprintln(w, "# HELP gospoof_alerts_total Alerts raised since start.\n# TYPE gospoof_alerts_total counter")
+		fmt.Fprintln(w, "# HELP artrap_alerts_total Alerts raised since start.\n# TYPE artrap_alerts_total counter")
 		for _, k := range []string{"suspicious", "automated-attacker", "artex-likely"} {
-			fmt.Fprintf(w, "gospoof_alerts_total{verdict=%q} %d\n", k, d.alerts[k])
+			fmt.Fprintf(w, "artrap_alerts_total{verdict=%q} %d\n", k, d.alerts[k])
 		}
 		for _, x := range []struct {
 			name, help string
 			v          float64
 		}{{"visitors", "Addresses remembered.", float64(len(d.v))}, {"connections", "Connections from them.", float64(conns)}, {"logins", "Login attempts by them.", float64(logins)},
 			{"commands", "Shell commands and queries by them.", float64(cmds)}, {"over_block_score", "Addresses at or above the block score.", float64(blocked)}, {"held_seconds", "Delay served to them.", held}} {
-			fmt.Fprintf(w, "# HELP gospoof_%s %s\n# TYPE gospoof_%s gauge\ngospoof_%s %g\n", x.name, x.help, x.name, x.name, x.v)
+			fmt.Fprintf(w, "# HELP artrap_%s %s\n# TYPE artrap_%s gauge\nartrap_%s %g\n", x.name, x.help, x.name, x.name, x.v)
 		}
 	})
 	m.HandleFunc("GET /blocklist.txt", func(w http.ResponseWriter, r *http.Request) { // one address per line

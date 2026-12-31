@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/banner.svg" alt="GoSpoof" width="100%"></p>
+<p align="center"><img src="assets/banner.svg" alt="Artrap" width="100%"></p>
 
-<h3 align="center">The honeypot that wastes ARTEX's time.</h3>
+<h3 align="center">Catch ARTEX. Waste its time.</h3>
 
 <p align="center">Every port answers. Every login leads nowhere.</p>
 
@@ -15,7 +15,7 @@
 
 AI attack agents like **ARTEX** don't get bored. They get billed.
 
-GoSpoof is an open-source honeypot and tarpit for exactly that kind of visitor. It answers on every port, hands over a password, and lets the agent hack its way through servers that don't exist. You get the alert. They get the invoice.
+**Artrap** is an open-source honeypot and tarpit for exactly that kind of visitor. It answers on every port, hands over a password, and lets the agent hack its way through servers that don't exist. You get the alert. They get the invoice.
 
 ## Features
 
@@ -28,7 +28,7 @@ GoSpoof is an open-source honeypot and tarpit for exactly that kind of visitor. 
 - **Never hits back.** No real shell and no connections to the attacker.
 - **One binary.** Live dashboard included. No database, no Node, no downloads.
 
-<p align="center"><img src="assets/dashboard.png" alt="The GoSpoof dashboard listing visitors, verdicts and evidence" width="100%"></p>
+<p align="center"><img src="assets/dashboard.png" alt="The Artrap dashboard listing visitors, verdicts and evidence" width="100%"></p>
 <p align="center"><sub>The live dashboard, with simulated visitors.</sub></p>
 
 ## Install
@@ -36,10 +36,10 @@ GoSpoof is an open-source honeypot and tarpit for exactly that kind of visitor. 
 With [Go](https://go.dev/dl/) 1.26 or later:
 
 ```sh
-git clone https://github.com/OWNER/REPO
-cd REPO/cmd/gospoof
-go build -o goSpoof .
-sudo ./goSpoof -sT -focus -WebUI
+git clone https://github.com/her3ticAVI/artrap
+cd artrap/cmd/artrap
+go build -o artrap .
+sudo ./artrap -sT -focus -WebUI
 ```
 
 Open `http://localhost:3000` and wait for company.
@@ -54,7 +54,7 @@ One line each in a [config file](integrations/alerts.example.conf). [How to set 
 
 ## Good to know
 
-Run it on a machine with nothing valuable on it. GoSpoof is new and hasn't yet been measured against a live ARTEX agent. If you run that test in your lab, [share the result](CONTRIBUTING.md), good or bad.
+Run it on a machine with nothing valuable on it. Artrap is new and hasn't yet been measured against a live ARTEX agent. If you run that test in your lab, [share the result](CONTRIBUTING.md), good or bad.
 
 ## Credits
 

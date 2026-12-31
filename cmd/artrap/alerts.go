@@ -211,7 +211,7 @@ func (s *sink) deliver(ctx context.Context, e event) error {
 
 func headline(e event) string {
 	if e.Kind != "alert" {
-		return "GoSpoof " + e.Kind + " from " + e.IP
+		return "Artrap " + e.Kind + " from " + e.IP
 	}
 	switch e.Who.Verdict {
 	case "artex-likely":
@@ -232,7 +232,7 @@ func severity(e event) int { // 0 to 10
 // flat is the plain JSON form, the same for every JSON receiver.
 func flat(e event) map[string]any {
 	host, _ := os.Hostname()
-	m := map[string]any{"timestamp": e.Time.Format(time.RFC3339Nano), "product": "gospoof", "sensor": host, "kind": e.Kind,
+	m := map[string]any{"timestamp": e.Time.Format(time.RFC3339Nano), "product": "artrap", "sensor": host, "kind": e.Kind,
 		"message": headline(e), "severity": severity(e), "src_ip": e.IP}
 	if e.Port > 0 {
 		m["dest_port"] = e.Port
@@ -284,14 +284,14 @@ func (s *sink) send(e event) error {
 			"content": map[string]any{"$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4",
 				"body": []any{block(headline(e), "Bolder"), block(text, "Default")}}}}}
 	case "pagerduty":
-		body = map[string]any{"routing_key": s.opt["key"], "event_action": "trigger", "dedup_key": "gospoof-" + e.IP,
+		body = map[string]any{"routing_key": s.opt["key"], "event_action": "trigger", "dedup_key": "artrap-" + e.IP,
 			"payload": map[string]any{"summary": headline(e), "source": f["sensor"], "severity": map[bool]string{true: "critical", false: "warning"}[severity(e) == 10],
-				"timestamp": f["timestamp"], "component": "gospoof", "custom_details": f}}
+				"timestamp": f["timestamp"], "component": "artrap", "custom_details": f}}
 		if !strings.Contains(strings.TrimPrefix(to, "https://"), "/") {
 			to += "/v2/enqueue"
 		}
 	case "splunk":
-		m := map[string]any{"time": float64(e.Time.UnixMilli()) / 1000, "host": f["sensor"], "source": "gospoof", "sourcetype": "gospoof:" + map[bool]string{true: "alert", false: "event"}[e.Kind == "alert"], "event": f}
+		m := map[string]any{"time": float64(e.Time.UnixMilli()) / 1000, "host": f["sensor"], "source": "artrap", "sourcetype": "artrap:" + map[bool]string{true: "alert", false: "event"}[e.Kind == "alert"], "event": f}
 		if x := s.opt["index"]; x != "" {
 			m["index"] = x
 		}
@@ -303,19 +303,19 @@ func (s *sink) send(e event) error {
 	case "elastic": // Elastic Common Schema
 		kind := map[bool]string{true: "alert", false: "event"}[e.Kind == "alert"]
 		body = map[string]any{"@timestamp": f["timestamp"], "message": headline(e), "ecs": map[string]string{"version": "8.11.0"},
-			"event":  map[string]any{"kind": kind, "category": []string{"intrusion_detection"}, "type": []string{"info"}, "module": "gospoof", "severity": severity(e), "action": e.Kind},
-			"source": map[string]any{"ip": e.IP}, "destination": map[string]any{"port": e.Port}, "observer": map[string]any{"product": "GoSpoof", "type": "honeypot", "hostname": f["sensor"]},
-			"rule": map[string]any{"name": headline(event{Kind: e.Kind, Who: e.Who, IP: "any"})}, "gospoof": f}
+			"event":  map[string]any{"kind": kind, "category": []string{"intrusion_detection"}, "type": []string{"info"}, "module": "artrap", "severity": severity(e), "action": e.Kind},
+			"source": map[string]any{"ip": e.IP}, "destination": map[string]any{"port": e.Port}, "observer": map[string]any{"product": "Artrap", "type": "honeypot", "hostname": f["sensor"]},
+			"rule": map[string]any{"name": headline(event{Kind: e.Kind, Who: e.Who, IP: "any"})}, "artrap": f}
 		ix := s.opt["index"]
 		if ix == "" {
-			ix = "gospoof"
+			ix = "artrap"
 		}
 		to += "/" + url.PathEscape(ix) + "/_doc"
 		if k := s.opt["key"]; k != "" {
 			head["Authorization"] = "ApiKey " + k
 		}
 	case "datadog":
-		f["ddsource"], f["service"], f["hostname"] = "gospoof", "gospoof", f["sensor"]
+		f["ddsource"], f["service"], f["hostname"] = "artrap", "artrap", f["sensor"]
 		f["status"] = map[bool]string{true: "critical", false: "warning"}[severity(e) == 10]
 		f["network"] = map[string]any{"client": map[string]any{"ip": e.IP}}
 		body = []any{f}
@@ -323,7 +323,7 @@ func (s *sink) send(e event) error {
 		to += "/api/v2/logs"
 	case "loki":
 		line, _ := json.Marshal(f)
-		labels := map[string]string{"job": "gospoof", "kind": e.Kind}
+		labels := map[string]string{"job": "artrap", "kind": e.Kind}
 		if e.Who != nil {
 			labels["verdict"] = e.Who.Verdict
 		}
@@ -342,7 +342,7 @@ func (s *sink) send(e event) error {
 		return errors.New("bad address")
 	}
 	r.Header.Set("Content-Type", "application/json")
-	r.Header.Set("User-Agent", "gospoof")
+	r.Header.Set("User-Agent", "artrap")
 	for k, v := range head {
 		r.Header.Set(k, v)
 	}
@@ -408,17 +408,17 @@ func syslogLine(e event, format string) string {
 			f["detail"] = detail
 		}
 		b, _ := json.Marshal(f)
-		return pre + "gospoof: " + string(b)
+		return pre + "artrap: " + string(b)
 	case "leef":
 		clean := strings.NewReplacer("\t", " ", "\n", " ", "\r", " ").Replace
-		o := fmt.Sprintf("%sLEEF:1.0|GoSpoof|GoSpoof|3|%s|src=%s\tsev=%d\tcat=honeypot\tdevTime=%d", pre, id, e.IP, max(severity(e), 1), e.Time.UnixMilli())
+		o := fmt.Sprintf("%sLEEF:1.0|Artrap|Artrap|3|%s|src=%s\tsev=%d\tcat=honeypot\tdevTime=%d", pre, id, e.IP, max(severity(e), 1), e.Time.UnixMilli())
 		if e.Port > 0 {
 			o += fmt.Sprintf("\tdstPort=%d", e.Port)
 		}
 		return o + "\tmsg=" + clean(headline(e)+". "+facts(event{Who: e.Who, Detail: detail}))
 	}
 	esc := strings.NewReplacer(`\`, `\\`, "=", `\=`, "\n", `\n`, "\r", "").Replace
-	o := fmt.Sprintf("%sCEF:0|GoSpoof|GoSpoof|3|%s|%s|%d|src=%s rt=%d cat=honeypot", pre, id, headline(e), severity(e), e.IP, e.Time.UnixMilli())
+	o := fmt.Sprintf("%sCEF:0|Artrap|Artrap|3|%s|%s|%d|src=%s rt=%d cat=honeypot", pre, id, headline(e), severity(e), e.IP, e.Time.UnixMilli())
 	if e.Port > 0 {
 		o += fmt.Sprintf(" dpt=%d", e.Port)
 	}
@@ -431,7 +431,7 @@ func syslogLine(e event, format string) string {
 func sampleAlert() event {
 	now := time.Now().UTC()
 	return event{Time: now, Kind: "alert", IP: "192.0.2.1", Port: 22, Who: &visitor{IP: "192.0.2.1", Verdict: "artex-likely", Score: 60, First: now, Last: now,
-		Evidence: []string{"TEST ALERT from goSpoof -test-alerts, not a real attack"}}}
+		Evidence: []string{"TEST ALERT from artrap -test-alerts, not a real attack"}}}
 }
 
 // testSinks sends one marked sample everywhere and reports each result.

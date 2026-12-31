@@ -1,7 +1,5 @@
-goSpoof
-gospoof
-!cmd/gospoof/
-gospoof.jsonl
-gospoof.key
+/cmd/artrap/artrap
 *.exe
+artrap.jsonl
+artrap.key
 alerts.conf

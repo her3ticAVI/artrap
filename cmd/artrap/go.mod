@@ -1,4 +1,4 @@
-module github.com/blackhillsinfosec/GoSpoof
+module github.com/her3ticAVI/artrap
 
 go 1.26.0
 

@@ -1,5 +1,5 @@
 {
- "title": "GoSpoof",
+ "title": "Artrap",
  "schemaVersion": 39,
  "refresh": "30s",
  "time": {
@@ -34,7 +34,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "increase(gospoof_alerts_total{verdict=\"artex-likely\"}[24h])"
+     "expr": "increase(artrap_alerts_total{verdict=\"artex-likely\"}[24h])"
     }
    ],
    "gridPos": {
@@ -55,7 +55,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "gospoof_visitors"
+     "expr": "artrap_visitors"
     }
    ],
    "gridPos": {
@@ -76,7 +76,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "gospoof_held_seconds"
+     "expr": "artrap_held_seconds"
     }
    ],
    "gridPos": {
@@ -103,7 +103,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "gospoof_logins"
+     "expr": "artrap_logins"
     }
    ],
    "gridPos": {
@@ -124,7 +124,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "increase(gospoof_alerts_total[10m])"
+     "expr": "increase(artrap_alerts_total[10m])"
     }
    ],
    "gridPos": {
@@ -145,7 +145,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "{job=\"gospoof\", kind=\"alert\"} | json | line_format \"{{.message}} (score {{.score}})\""
+     "expr": "{job=\"artrap\", kind=\"alert\"} | json | line_format \"{{.message}} (score {{.score}})\""
     }
    ],
    "gridPos": {

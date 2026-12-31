@@ -14,23 +14,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: cmd/gospoof/go.mod
+          go-version-file: cmd/artrap/go.mod
           cache: false
       - name: Test
-        working-directory: cmd/gospoof
+        working-directory: cmd/artrap
         run: go vet . && go test .
       - name: Build
-        working-directory: cmd/gospoof
+        working-directory: cmd/artrap
         env:
           CGO_ENABLED: "0"
         run: |
           mkdir -p /tmp/out
           for t in linux/amd64 linux/arm64 windows/amd64 darwin/arm64; do
             os=${t%/*}; arch=${t#*/}; ext=; [ $os = windows ] && ext=.exe
-            GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o /tmp/out/goSpoof_${os}_${arch}$ext .
+            GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o /tmp/out/artrap_${os}_${arch}$ext .
           done
           cd /tmp/out && sha256sum * > checksums.txt
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" /tmp/out/* --title "GoSpoof $GITHUB_REF_NAME" --generate-notes --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" /tmp/out/* --title "Artrap $GITHUB_REF_NAME" --generate-notes --verify-tag

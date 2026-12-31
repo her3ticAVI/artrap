@@ -1,4 +1,4 @@
-// GoSpoof answers on every port and keeps attack agents such as ARTEX busy.
+// Artrap answers on every port and keeps attack agents such as ARTEX busy.
 //
 // This file is part of a modified version of GoSpoof by Black Hills
 // Information Security. See NOTICE.
@@ -30,7 +30,7 @@ import (
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "report" {
-		p := "gospoof.jsonl"
+		p := "artrap.jsonl"
 		if len(os.Args) > 2 {
 			p = os.Args[2]
 		}
@@ -53,10 +53,10 @@ func run() error {
 	exclude := flag.String("e", "", "ports to leave alone (real services are found and added by themselves)")
 	redirect := flag.Bool("sT", false, "send those ports here with nftables, removed again on exit (Linux, root)")
 	bind := flag.String("bind", "", "listen on these ports directly instead, no redirect needed: a list, \"all\" or \"focus\"")
-	flush := flag.Bool("fT", false, "remove GoSpoof's nftables rules and exit")
+	flush := flag.Bool("fT", false, "remove Artrap's nftables rules and exit")
 	sigs := flag.String("s", "", "signature file (default: built in)")
-	events := flag.String("l", "gospoof.jsonl", "event log")
-	data := flag.String("data", "gospoof.key", "file that keeps this server's identity stable")
+	events := flag.String("l", "artrap.jsonl", "event log")
+	data := flag.String("data", "artrap.key", "file that keeps this server's identity stable")
 	slow := flag.Float64("slow", 1, "multiply every delay by this")
 	ui := flag.Bool("WebUI", false, "dashboard on http://localhost:3000")
 	block := flag.Bool("block", false, "cut offenders off from your real ports (Linux, root)")
@@ -372,7 +372,7 @@ func readConfig(fs *flag.FlagSet, path string) error {
 	return nil
 }
 
-const unitPath = "/etc/systemd/system/gospoof.service"
+const unitPath = "/etc/systemd/system/artrap.service"
 
 func installService() error {
 	exe, err := os.Executable()
@@ -393,7 +393,7 @@ func installService() error {
 		}
 	}
 	unit := fmt.Sprintf(`[Unit]
-Description=GoSpoof
+Description=Artrap
 After=network-online.target
 Wants=network-online.target
 
@@ -418,15 +418,15 @@ WantedBy=multi-user.target
 	if out, err := exec.Command("systemctl", "daemon-reload").CombinedOutput(); err != nil {
 		return fmt.Errorf("systemctl: %s", out)
 	}
-	if out, err := exec.Command("systemctl", "enable", "--now", "gospoof").CombinedOutput(); err != nil {
+	if out, err := exec.Command("systemctl", "enable", "--now", "artrap").CombinedOutput(); err != nil {
 		return fmt.Errorf("systemctl: %s", out)
 	}
-	fmt.Println("installed and started; see: journalctl -u gospoof")
+	fmt.Println("installed and started; see: journalctl -u artrap")
 	return nil
 }
 
 func removeService() error {
-	exec.Command("systemctl", "disable", "--now", "gospoof").Run()
+	exec.Command("systemctl", "disable", "--now", "artrap").Run()
 	if err := os.Remove(unitPath); err != nil && !os.IsNotExist(err) {
 		return err
 	}

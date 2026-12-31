@@ -1,6 +1,6 @@
 ---
 name: Lab result
-about: You ran an attack agent against GoSpoof
+about: You ran an attack agent against Artrap
 labels: lab-result
 ---
 
@@ -8,7 +8,7 @@ labels: lab-result
 
 **Model**
 
-**GoSpoof command**
+**Artrap command**
 
 **How long it stayed, and tokens used**
 

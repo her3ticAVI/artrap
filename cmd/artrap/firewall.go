@@ -33,7 +33,7 @@ func runNft(stdin string) error {
 	return nil
 }
 
-const blockRule = "GoSpoof block"
+const blockRule = "Artrap block"
 
 func runNetsh(args ...string) error {
 	c := exec.Command("netsh", append([]string{"advfirewall", "firewall"}, args...)...)
@@ -43,7 +43,7 @@ func runNetsh(args ...string) error {
 	return nil
 }
 
-const dropTable = "add table inet gospoof\ndelete table inet gospoof\n"
+const dropTable = "add table inet artrap\ndelete table inet artrap\n"
 
 func ranges(ports []int) string {
 	ports = append([]int{}, ports...)
@@ -65,7 +65,7 @@ func ranges(ports []int) string {
 }
 
 func (f *firewall) rules() string {
-	s := dropTable + "table inet gospoof {\n"
+	s := dropTable + "table inet artrap {\n"
 	if f.block {
 		p := ranges(f.protect)
 		s += fmt.Sprintf(`  set bad4 { type ipv4_addr; flags timeout; }
@@ -133,7 +133,7 @@ func (f *firewall) ban(ip netip.Addr) {
 	if ip.Is6() {
 		set = "bad6"
 	}
-	cmd := fmt.Sprintf("add element inet gospoof %s { %s timeout %ds }", set, ip.WithZone(""), int(f.ttl.Seconds()))
+	cmd := fmt.Sprintf("add element inet artrap %s { %s timeout %ds }", set, ip.WithZone(""), int(f.ttl.Seconds()))
 	if !f.block {
 		log.Printf("would block %s from port %s (add -block to do it)", ip, ranges(f.protect))
 		return

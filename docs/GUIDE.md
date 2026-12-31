@@ -1,4 +1,4 @@
-# GoSpoof guide
+# Artrap guide
 
 Everything the [README](../README.md) leaves out.
 
@@ -6,39 +6,39 @@ Everything the [README](../README.md) leaves out.
 
 Go 1.26 or later. Everything else is included, so no downloads are needed.
 
-    cd cmd/gospoof
-    go build -o goSpoof .
+    cd cmd/artrap
+    go build -o artrap .
 
 ## Run
 
 **Chosen ports, without firewall rules** (below 1024 needs root on Linux). `-bind all` and `-bind focus` also work:
 
-    ./goSpoof -bind 2222,8080,9000-9010 -WebUI
+    ./artrap -bind 2222,8080,9000-9010 -WebUI
 
 **All 65,535 ports** (Linux, root, nftables):
 
-    sudo ./goSpoof -sT -WebUI
+    sudo ./artrap -sT -WebUI
 
-Your real services are found and left alone. Services you start *later* are not, so name those with `-e 8443`. The rules are removed on exit; after a crash or `kill -9`, run `sudo ./goSpoof -fT`.
+Your real services are found and left alone. Services you start *later* are not, so name those with `-e 8443`. The rules are removed on exit; after a crash or `kill -9`, run `sudo ./artrap -fT`.
 
 **Best disguise:** 65,535 open ports look like a decoy to a careful visitor. `-focus` opens only the 15 ports one Linux server could plausibly have:
 
-    sudo ./goSpoof -sT -focus -WebUI
+    sudo ./artrap -sT -focus -WebUI
 
 **Also cut attackers off from your real ports.** Allow-list yourself first:
 
-    sudo ./goSpoof -sT -focus -block -allow YOUR.IP.HERE
+    sudo ./artrap -sT -focus -block -allow YOUR.IP.HERE
 
-The dashboard is on http://localhost:3000, for this machine only. From elsewhere: `ssh -L 3000:localhost:3000 yourserver`. For a summary, run `./goSpoof report`.
+The dashboard is on http://localhost:3000, for this machine only. From elsewhere: `ssh -L 3000:localhost:3000 yourserver`. For a summary, run `./artrap report`.
 
 ## Alerts for your SOC
 
-When a visitor is judged, GoSpoof says so: `ARTEX detected from 203.0.113.9`, with the score and the evidence. List where that goes in a file:
+When a visitor is judged, Artrap says so: `ARTEX detected from 203.0.113.9`, with the score and the evidence. List where that goes in a file:
 
     cp integrations/alerts.example.conf alerts.conf
     chmod 600 alerts.conf                             # it holds access keys
-    ./goSpoof -alerts alerts.conf -test-alerts        # sends a marked sample to each
-    sudo ./goSpoof -sT -focus -alerts alerts.conf
+    ./artrap -alerts alerts.conf -test-alerts        # sends a marked sample to each
+    sudo ./artrap -sT -focus -alerts alerts.conf
 
 | Where | Line in the file |
 |---|---|
@@ -47,7 +47,7 @@ When a visitor is judged, GoSpoof says so: `ARTEX detected from 203.0.113.9`, wi
 | Microsoft Sentinel, ArcSight and other CEF readers | `syslog ... format=cef` |
 | IBM QRadar | `syslog ... format=leef` |
 | Graylog and other JSON syslog readers | `syslog ... format=json` |
-| Wazuh | reads `gospoof.jsonl` itself; rules in [`integrations/wazuh-rules.xml`](../integrations/wazuh-rules.xml) |
+| Wazuh | reads `artrap.jsonl` itself; rules in [`integrations/wazuh-rules.xml`](../integrations/wazuh-rules.xml) |
 | Grafana | `loki` for alerts, `/metrics` for Prometheus; import [`integrations/grafana-dashboard.json`](../integrations/grafana-dashboard.json) |
 | Datadog | `datadog` |
 | Slack, Teams, Discord, PagerDuty | `slack`, `teams`, `discord`, `pagerduty` |
@@ -59,9 +59,9 @@ With `-WebUI`, `http://localhost:3000/metrics` serves Prometheus and `/blocklist
 
 ## Windows
 
-    cd cmd\gospoof
-    go build -o goSpoof.exe .
-    .\goSpoof.exe -bind focus -WebUI
+    cd cmd\artrap
+    go build -o artrap.exe .
+    .\artrap.exe -bind focus -WebUI
 
 | | Linux | Windows |
 |---|---|---|
@@ -70,9 +70,9 @@ With `-WebUI`, `http://localhost:3000/metrics` serves Prometheus and `/blocklist
 | `-block` | nftables | Windows Firewall, as administrator |
 | Start with the machine | `-boot` | Task Scheduler, by hand |
 
-- Windows Firewall hides the decoys until you allow the program, as administrator: `netsh advfirewall firewall add rule name="GoSpoof" dir=in action=allow program="C:\path\goSpoof.exe"`
-- Blocks end when GoSpoof does. After a crash, `goSpoof.exe -fT` removes them.
-- GoSpoof poses as Ubuntu. A scan that fingerprints the network stack can see that Windows answers, so **a small Linux machine or virtual machine is the better disguise**. Docker Desktop is not a good substitute, because it can hide the visitor's real address.
+- Windows Firewall hides the decoys until you allow the program, as administrator: `netsh advfirewall firewall add rule name="Artrap" dir=in action=allow program="C:\path\artrap.exe"`
+- Blocks end when Artrap does. After a crash, `artrap.exe -fT` removes them.
+- Artrap poses as Ubuntu. A scan that fingerprints the network stack can see that Windows answers, so **a small Linux machine or virtual machine is the better disguise**. Docker Desktop is not a good substitute, because it can hide the visitor's real address.
 - To start it with Windows, make a task that runs at startup with "Start in" set to its folder. Use an account with few rights unless you need `-block`.
 
 ## What a visitor meets
