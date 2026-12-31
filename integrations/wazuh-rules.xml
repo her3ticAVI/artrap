@@ -1,0 +1,26 @@
+<!-- Agent, in ossec.conf, if it runs next to GoSpoof:
+       <localfile><log_format>json</log_format><location>/path/to/gospoof.jsonl</location></localfile>
+     Manager: add the group below to /var/ossec/etc/rules/local_rules.xml -->
+<group name="gospoof,honeypot,">
+  <rule id="100710" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="kind">^alert$</field>
+    <field name="visitor.verdict">\.+</field>
+    <description>GoSpoof alert</description>
+  </rule>
+  <rule id="100711" level="7">
+    <if_sid>100710</if_sid>
+    <field name="visitor.verdict">^suspicious$</field>
+    <description>GoSpoof: suspicious activity from $(ip)</description>
+  </rule>
+  <rule id="100712" level="10">
+    <if_sid>100710</if_sid>
+    <field name="visitor.verdict">^automated-attacker$</field>
+    <description>GoSpoof: automated attacker detected from $(ip)</description>
+  </rule>
+  <rule id="100713" level="13">
+    <if_sid>100710</if_sid>
+    <field name="visitor.verdict">^artex-likely$</field>
+    <description>GoSpoof: ARTEX detected from $(ip)</description>
+  </rule>
+</group>

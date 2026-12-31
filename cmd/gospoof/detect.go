@@ -68,13 +68,14 @@ type detector struct {
 	recent     []event
 	out        io.Writer
 	blockScore int
-	onAlert    func(event)
+	onEvent    func(event) // must not block
+	alerts     map[string]int
 	onBlock    func(netip.Addr)
 	now        func() time.Time
 }
 
 func newDetector(out io.Writer, blockScore int) *detector {
-	return &detector{v: map[netip.Addr]*visitor{}, out: out, blockScore: blockScore, now: time.Now}
+	return &detector{v: map[netip.Addr]*visitor{}, alerts: map[string]int{}, out: out, blockScore: blockScore, now: time.Now}
 }
 
 func (d *detector) get(ip netip.Addr) *visitor {
@@ -113,7 +114,7 @@ func (d *detector) match(v *visitor, text string) {
 	for _, r := range rules {
 		if r.re.MatchString(text) {
 			v.add(r.name, r.points)
-			if r.artex {
+			if r.artex && v.Verdict != "artex-likely" {
 				v.Verdict = "artex-likely"
 				d.settle(v, true)
 			}
@@ -232,10 +233,8 @@ func (d *detector) settle(v *visitor, force bool) {
 	}
 	if force || v.Verdict != old {
 		e := event{Time: d.now().UTC(), Kind: "alert", IP: v.IP, Who: v.copy()}
+		d.alerts[v.Verdict]++
 		d.emit(e)
-		if d.onAlert != nil {
-			go d.onAlert(e)
-		}
 	}
 	if !v.Blocked && v.Score >= d.blockScore {
 		v.Blocked = true
@@ -253,6 +252,9 @@ func (v *visitor) copy() *visitor {
 }
 
 func (d *detector) emit(e event) {
+	if d.onEvent != nil {
+		d.onEvent(e)
+	}
 	b, _ := json.Marshal(e)
 	d.out.Write(append(b, '\n'))
 	if d.recent = append(d.recent, e); len(d.recent) > 300 {

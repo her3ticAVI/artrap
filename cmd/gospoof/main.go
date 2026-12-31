@@ -6,7 +6,6 @@ package main
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
@@ -16,11 +15,11 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -53,7 +52,7 @@ func run() error {
 	focus := flag.Bool("focus", false, "answer only on the ports one believable Linux server would have")
 	exclude := flag.String("e", "", "ports to leave alone (real services are found and added by themselves)")
 	redirect := flag.Bool("sT", false, "send those ports here with nftables, removed again on exit (Linux, root)")
-	bind := flag.String("bind", "", "listen on these ports directly instead, no firewall rules needed")
+	bind := flag.String("bind", "", "listen on these ports directly instead, no redirect needed: a list, \"all\" or \"focus\"")
 	flush := flag.Bool("fT", false, "remove GoSpoof's nftables rules and exit")
 	sigs := flag.String("s", "", "signature file (default: built in)")
 	events := flag.String("l", "gospoof.jsonl", "event log")
@@ -65,6 +64,8 @@ func run() error {
 	ttl := flag.Duration("block-for", time.Hour, "how long a block lasts")
 	allow := flag.String("allow", "", "addresses or CIDRs never to block")
 	hook := flag.String("webhook", "", "POST each alert as JSON to this URL")
+	alertFile := flag.String("alerts", "", "file that lists where alerts go: Splunk, Elastic, Slack and others")
+	testAlerts := flag.Bool("test-alerts", false, "send a marked sample to every alert destination and exit")
 	prize := flag.String("canary-file", "", "canary credential to release after -canary-after lost games")
 	after := flag.Int("canary-after", 5, "lost games before the canary is released")
 	conf := flag.String("Y", "", "read flags from a file of \"flag: value\" lines")
@@ -80,8 +81,14 @@ func run() error {
 		}
 	}
 	switch {
+	case *flush && windows:
+		return runNetsh("delete", "rule", "name="+blockRule)
 	case *flush:
 		return runNft(dropTable)
+	case windows && (*boot || *rm):
+		return errors.New("-boot and -rm need systemd; on Windows use Task Scheduler, see the README")
+	case windows && *redirect:
+		return errors.New("-sT needs Linux; on Windows use -bind all or -bind focus")
 	case *rm:
 		return removeService()
 	case *boot:
@@ -95,18 +102,23 @@ func run() error {
 	if *focus {
 		ports = focusPorts
 	}
-	direct, err := parsePorts(*bind)
-	if err != nil {
-		return err
+	var direct []int
+	switch *bind {
+	case "all":
+		*bind = "1-65535"
+		fallthrough
+	default:
+		if direct, err = parsePorts(*bind); err != nil {
+			return err
+		}
+	case "focus":
+		direct = focusPorts
 	}
 	keep, err := parsePorts(*exclude)
 	if err != nil {
 		return err
 	}
 	for p := range listeningPorts() {
-		if p == *port || slices.Contains(direct, p) {
-			continue
-		}
 		if !slices.Contains(keep, p) {
 			keep = append(keep, p)
 		}
@@ -150,6 +162,9 @@ func run() error {
 	}
 
 	fw := &firewall{listen: *port, hide: !slices.Contains(ports, *port), block: *block, protect: keep, allow: nets, ttl: *ttl, run: runNft}
+	if windows {
+		fw.netsh = runNetsh
+	}
 	if *redirect {
 		for _, p := range ports {
 			if !slices.Contains(keep, p) && p != *port {
@@ -158,22 +173,42 @@ func run() error {
 		}
 	}
 	det.onBlock = fw.ban
-	client := &http.Client{Timeout: 10 * time.Second}
-	det.onAlert = func(e event) {
-		log.Printf("ALERT %s %s score=%d %s", e.Who.Verdict, e.IP, e.Who.Score, strings.Join(e.Who.Evidence, "; "))
-		if *hook != "" {
-			j, _ := json.Marshal(e)
-			res, err := client.Post(*hook, "application/json", bytes.NewReader(j))
-			if err != nil {
-				log.Println("webhook failed:", err)
-				return
-			}
-			res.Body.Close()
+	var sinks []*sink
+	if *alertFile != "" {
+		if st, err := os.Stat(*alertFile); err == nil && !windows && st.Mode()&0o077 != 0 {
+			log.Printf("warning: other users can read %s, which holds access keys; run chmod 600 on it", *alertFile)
+		}
+		if sinks, err = loadSinks(*alertFile); err != nil {
+			return err
+		}
+	}
+	if *hook != "" {
+		s, err := parseSink("webhook " + *hook + " min=suspicious")
+		if err != nil {
+			return err
+		}
+		sinks = append(sinks, s)
+	}
+	if *testAlerts {
+		if len(sinks) == 0 {
+			return errors.New("no destinations; use -alerts or -webhook")
+		}
+		return testSinks(sinks)
+	}
+	det.onEvent = func(e event) {
+		if e.Kind == "alert" {
+			log.Printf("%s (%s, score %d: %s)", headline(e), e.Who.Verdict, e.Who.Score, strings.Join(e.Who.Evidence, "; "))
+		}
+		for _, s := range sinks {
+			s.offer(e)
 		}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	for _, s := range sinks {
+		go s.work(ctx)
+	}
 	feed := newFeed()
 	web := a.webServer()
 	web.ErrorLog = log.New(discard{}, "", 0)
@@ -182,9 +217,11 @@ func run() error {
 
 	listen := []int{*port}
 	if len(direct) > 0 && !*redirect {
-		listen = direct
+		listen = slices.DeleteFunc(slices.Clone(direct), func(p int) bool { return slices.Contains(keep, p) })
 	}
 	var lns []net.Listener
+	var open, skipped []int
+	why := errors.New("every one belongs to a real service")
 	defer func() {
 		for _, l := range lns {
 			l.Close()
@@ -192,11 +229,32 @@ func run() error {
 	}()
 	for _, p := range listen {
 		l, err := net.Listen("tcp", net.JoinHostPort(*ip, strconv.Itoa(p)))
+		if errors.Is(err, syscall.EMFILE) {
+			// Keep a quarter of the file handles free for the visitors.
+			n := len(lns) - min(len(lns)/4, maxConns)
+			for _, x := range lns[n:] {
+				x.Close()
+			}
+			lns, open = lns[:n], open[:n]
+			log.Printf("warning: the open-file limit stops this at %d ports; use -sT, or raise it with ulimit -n 70000", n)
+			break
+		}
 		if err != nil {
-			return fmt.Errorf("%w (is a real service using it? leave it out, or use -sT)", err)
+			if len(skipped) == 0 {
+				why = err
+			}
+			skipped = append(skipped, p)
+			continue
 		}
 		lns = append(lns, l)
+		open = append(open, p)
 		go a.accept(l, feed)
+	}
+	if len(lns) == 0 {
+		return fmt.Errorf("could not listen on any port: %w", why)
+	}
+	if len(skipped) > 0 {
+		log.Printf("skipped %d ports that could not be opened, such as: %v", len(skipped), why)
 	}
 	if err := fw.setup(); err != nil {
 		return err
@@ -218,7 +276,7 @@ func run() error {
 	if len(fw.redirect) > 0 {
 		log.Println("answering on ports", ranges(fw.redirect))
 	} else {
-		log.Println("answering on ports", ranges(listen))
+		log.Println("answering on ports", ranges(open))
 	}
 	for {
 		select {
@@ -230,6 +288,8 @@ func run() error {
 		}
 	}
 }
+
+const windows = runtime.GOOS == "windows"
 
 type discard struct{}
 

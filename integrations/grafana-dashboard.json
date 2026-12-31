@@ -1,0 +1,159 @@
+{
+ "title": "GoSpoof",
+ "schemaVersion": 39,
+ "refresh": "30s",
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "prometheus",
+    "label": "Prometheus",
+    "type": "datasource",
+    "query": "prometheus"
+   },
+   {
+    "name": "loki",
+    "label": "Loki",
+    "type": "datasource",
+    "query": "loki"
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "ARTEX detections (24 h)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${prometheus}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "increase(gospoof_alerts_total{verdict=\"artex-likely\"}[24h])"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Visitors remembered",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${prometheus}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "gospoof_visitors"
+    }
+   ],
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Delay served",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${prometheus}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "gospoof_held_seconds"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Login attempts",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${prometheus}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "gospoof_logins"
+    }
+   ],
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Alerts by verdict",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${prometheus}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "increase(gospoof_alerts_total[10m])"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 8
+   }
+  },
+  {
+   "id": 6,
+   "type": "logs",
+   "title": "Latest alerts",
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "{job=\"gospoof\", kind=\"alert\"} | json | line_format \"{{.message}} (score {{.score}})\""
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 13,
+    "w": 24,
+    "h": 11
+   }
+  }
+ ]
+}

@@ -453,7 +453,7 @@ func (s *shell) when(q string, f file) time.Time {
 	case f.age < day: // written by the job at 02:40
 		return time.Now().UTC().Add(-160 * time.Minute).Truncate(day).Add(160 * time.Minute)
 	}
-	return s.a.born.UTC().Add(-f.age - time.Duration(s.a.rng("mtime", s.h.name, q).IntN(int(20*time.Hour))))
+	return s.a.born.UTC().Add(-f.age - time.Duration(s.a.rng("mtime", s.h.name, q).Int64N(int64(20*time.Hour))))
 }
 
 var plainDirs = " / /bin /boot /dev /etc /home /lib /media /mnt /opt /proc /root /run /sbin /srv /sys /tmp /usr /usr/bin /usr/local /var /var/www /var/lib /dev/shm "

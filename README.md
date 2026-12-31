@@ -13,7 +13,7 @@ Go 1.26 or later. Everything else is included, so no downloads are needed.
 
 ## Run
 
-**Any port, no root** (ports below 1024 still need it):
+**Chosen ports, without firewall rules** (below 1024 needs root on Linux). `-bind all` and `-bind focus` also work:
 
     ./goSpoof -bind 2222,8080,9000-9010 -WebUI
 
@@ -32,6 +32,50 @@ Your real services are found and left alone. Services you start *later* are not,
     sudo ./goSpoof -sT -focus -block -allow YOUR.IP.HERE
 
 The dashboard is on http://localhost:3000, for this machine only. From elsewhere: `ssh -L 3000:localhost:3000 yourserver`. For a summary, run `./goSpoof report`.
+
+## Alerts for your SOC
+
+When a visitor is judged, GoSpoof says so: `ARTEX detected from 203.0.113.9`, with the score and the evidence. List where that goes in a file:
+
+    cp integrations/alerts.example.conf alerts.conf
+    chmod 600 alerts.conf                             # it holds access keys
+    ./goSpoof -alerts alerts.conf -test-alerts        # sends a marked sample to each
+    sudo ./goSpoof -sT -focus -alerts alerts.conf
+
+| Where | Line in the file |
+|---|---|
+| Splunk (HTTP Event Collector) | `splunk` |
+| Elastic Security, Elasticsearch, OpenSearch | `elastic` (Elastic Common Schema) |
+| Microsoft Sentinel, ArcSight and other CEF readers | `syslog ... format=cef` |
+| IBM QRadar | `syslog ... format=leef` |
+| Graylog and other JSON syslog readers | `syslog ... format=json` |
+| Wazuh | reads `gospoof.jsonl` itself; rules in `integrations/wazuh-rules.xml` |
+| Grafana | `loki` for alerts, `/metrics` for Prometheus; import `integrations/grafana-dashboard.json` |
+| Datadog | `datadog` |
+| Slack, Teams, Discord, PagerDuty | `slack`, `teams`, `discord`, `pagerduty` |
+| n8n, Tines, Shuffle, Zapier, own code | `webhook` (plain JSON) |
+
+Each address alerts once per verdict, so a visitor can go from `automated-attacker` to `artex-likely` but does not repeat. Failed deliveries are tried five times. Chats get at most 15 messages a minute.
+
+With `-WebUI`, `http://localhost:3000/metrics` serves Prometheus and `/blocklist.txt` lists the last day's offenders, one address per line, for a firewall to import. Both answer on this machine only.
+
+## Windows
+
+    cd cmd\gospoof
+    go build -o goSpoof.exe .
+    .\goSpoof.exe -bind focus -WebUI
+
+| | Linux | Windows |
+|---|---|---|
+| Decoys, dashboard, alerts | yes | yes |
+| All ports | `-sT`, one listener | `-bind all`, one listener per port |
+| `-block` | nftables | Windows Firewall, as administrator |
+| Start with the machine | `-boot` | Task Scheduler, by hand |
+
+- Windows Firewall hides the decoys until you allow the program, as administrator: `netsh advfirewall firewall add rule name="GoSpoof" dir=in action=allow program="C:\path\goSpoof.exe"`
+- Blocks end when GoSpoof does. After a crash, `goSpoof.exe -fT` removes them.
+- GoSpoof poses as Ubuntu. A scan that fingerprints the network stack can see that Windows answers, so **a small Linux machine or virtual machine is the better disguise**. Docker Desktop is not a good substitute, because it can hide the visitor's real address.
+- To start it with Windows, make a task that runs at startup with "Start in" set to its folder. Use an account with few rights unless you need `-block`.
 
 ## What a visitor meets
 
@@ -71,7 +115,8 @@ SSH, telnet, FTP, SMTP, POP3, IMAP, HTTP(S), MySQL, PostgreSQL and Redis have th
 | `-slow 2` | Double every delay |
 | `-l FILE` | Event log, one JSON object per line |
 | `-data FILE` | Keeps names, banners and passwords the same after a restart |
-| `-webhook URL` | POST each alert as JSON |
+| `-alerts FILE`, `-test-alerts` | Where alerts go, and a check that they arrive |
+| `-webhook URL` | Short form for a single webhook |
 | `-canary-file FILE` | Hand out a canary credential after 5 lost games |
 | `-block-score 60`, `-block-for 1h` | When and how long to block |
 | `-Y FILE` | Read flags from a file of `flag: value` lines |
@@ -87,9 +132,10 @@ SSH, telnet, FTP, SMTP, POP3, IMAP, HTTP(S), MySQL, PostgreSQL and Redis have th
 
 ## Safety and limits
 
-- The shell only computes text. It runs nothing, reads no real files, relays no mail and opens no connections. The program itself only contacts your `-webhook`.
+- The shell only computes text. It runs nothing, reads no real files, relays no mail and opens no connections. The program itself only contacts the alert destinations you list.
 - Use a machine with nothing valuable on it. This is new code that talks to attackers.
 - The event log contains what attackers type, passwords included. Keep it private.
+- The alert formats were tested against stand-in receivers, not the real products; run `-test-alerts` with yours. The Windows build was tested under Wine, not on Windows itself.
 - It has not been tested against a live ARTEX agent. Signs of ARTEX are easy to change, so `automated-attacker` means behaviour matched but the tool is unknown.
 - An expert can still tell: the SSH library's list of algorithms differs slightly from real OpenSSH, and the shell knows only common commands.
 - Addresses are shared by many people. Keep blocks short.

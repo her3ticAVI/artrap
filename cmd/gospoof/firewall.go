@@ -21,6 +21,7 @@ type firewall struct {
 	allow    []netip.Prefix
 	ttl      time.Duration
 	run      func(stdin string) error
+	netsh    func(args ...string) error // set on Windows, used in place of nftables
 }
 
 func runNft(stdin string) error {
@@ -28,6 +29,16 @@ func runNft(stdin string) error {
 	c.Stdin = strings.NewReader(stdin)
 	if out, err := c.CombinedOutput(); err != nil {
 		return fmt.Errorf("nft: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+const blockRule = "GoSpoof block"
+
+func runNetsh(args ...string) error {
+	c := exec.Command("netsh", append([]string{"advfirewall", "firewall"}, args...)...)
+	if out, err := c.CombinedOutput(); err != nil {
+		return fmt.Errorf("netsh: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }
@@ -87,10 +98,20 @@ func (f *firewall) setup() error {
 	if !f.block && len(f.redirect) == 0 {
 		return nil
 	}
+	if f.netsh != nil {
+		f.teardown() // left over from a crash
+		return nil
+	}
 	return f.run(f.rules())
 }
 
 func (f *firewall) teardown() {
+	if f.netsh != nil {
+		if f.block {
+			f.netsh("delete", "rule", "name="+blockRule) // fails when there is none
+		}
+		return
+	}
 	if f.block || len(f.redirect) > 0 {
 		if err := f.run(dropTable); err != nil {
 			log.Println(err)
@@ -117,7 +138,17 @@ func (f *firewall) ban(ip netip.Addr) {
 		log.Printf("would block %s from port %s (add -block to do it)", ip, ranges(f.protect))
 		return
 	}
-	if err := f.run(cmd + "\n"); err != nil {
+	var err error
+	if f.netsh != nil {
+		// Windows has no rules that expire, so take it back ourselves.
+		err = f.netsh("add", "rule", "name="+blockRule, "dir=in", "action=block", "protocol=TCP", "localport="+strings.ReplaceAll(ranges(f.protect), " ", ""), "remoteip="+ip.WithZone("").String())
+		if err == nil {
+			time.AfterFunc(f.ttl, func() { f.netsh("delete", "rule", "name="+blockRule, "remoteip="+ip.WithZone("").String()) })
+		}
+	} else {
+		err = f.run(cmd + "\n")
+	}
+	if err != nil {
 		log.Println("block failed:", err)
 		return
 	}
