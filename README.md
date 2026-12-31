@@ -1,159 +1,87 @@
-<div align="center">
-<a href="https://blackhillsinfosec.com"><img width="100%" src="./img/banner.png" alt="GoSpoof Logo" /></a>
-<hr>
-  <a href="https://github.com/blackhillsinfosec/go-spoof/actions"><img alt="GitHub Workflow Status" src="https://img.shields.io/github/actions/workflow/status/blackhillsinfosec/go-spoof/.github%2Fworkflows%2Fgo.yml?style=flat-square"></a> 
-  &nbsp;
-  <a href="https://discord.com/invite/bhis"><img alt="Discord" src="https://img.shields.io/discord/967097582721572934?label=Discord&color=7289da&style=flat-square" /></a>
-  &nbsp;
-  <a href="https://github.com/blackhillsinfosec/go-spoof/graphs/contributors"><img alt="npm" src="https://img.shields.io/github/contributors-anon/blackhillsinfosec/go-spoof?color=yellow&style=flat-square" /></a>
-  &nbsp;
-  <a href="https://x.com/BHinfoSecurity"><img src="https://img.shields.io/badge/follow-BHIS-1DA1F2?logo=twitter&style=flat-square" alt="BHIS Twitter" /></a>
-  &nbsp;
-  <a href="https://x.com/BHinfoSecurity"><img src="https://img.shields.io/github/stars/blackhillsinfosec/go-spoof?style=flat-square&color=rgb(255%2C218%2C185)" alt="GoSpoof Stars" /></a>
+# GoSpoof, ARTEX edition
 
-<p class="align center">
-<h4><code>GoSpoof</code> is a push torwards bringing cyber deceptive tooling back into your defensive toolkit. This tool was directly inspired by the tool portspoof.</h4>
-</p>
+Every port on your server answers with a banner. Anyone who tries to log in is led into an endless, imaginary network that costs an AI attack agent such as ARTEX time, tokens and processor hours.
 
-<div align="center">
-  <h4>
-    <a target="_blank" href="https://www.blackhillsinfosec.com/go-spoof-a-tool-for-cyber-deception/" rel="dofollow"><strong>Blog Post</strong></a>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-    <a target="_blank" href="https://gospoof.github.io/" rel="dofollow"><strong>Docs</strong></a>
-  </h4>
-</div>
-<hr>
+This is a fork of [GoSpoof by Black Hills Information Security](https://github.com/blackhillsinfosec/GoSpoof), under the same Apache 2.0 licence. The engine is new; the signature list is theirs.
 
-<div align="left">
+## Build
 
-## Setup
+Go 1.26 or later. Everything else is included, so no downloads are needed.
 
-Portspoof requires all traffic to be directed to a single port. 
-Run either of the following commands to setup the iptables rule to redirect to port 4444:
+    cd cmd/gospoof
+    go build -o goSpoof .
 
-```bash
-./src/goSpoof -sT 4444
-```
+## Run
 
-```bash
-sudo iptables -t nat -A PREROUTING -p tcp -m tcp --dport 1:65535 -j REDIRECT --to-ports 4444
-```
-For Docker run the set up script
-```bash
-go run DockerSetup.go
-```
+**Any port, no root** (ports below 1024 still need it):
 
-Then
+    ./goSpoof -bind 2222,8080,9000-9010 -WebUI
 
-```bash
-docker build -t gospoof .
-```
-Now you can run
+**All 65,535 ports** (Linux, root, nftables):
 
-```bash
-docker run --rm --network host --privileged gospoof (any flags you wish as normal)
+    sudo ./goSpoof -sT -WebUI
 
-```
+Your real services are found and left alone. Services you start *later* are not, so name those with `-e 8443`. The rules are removed on exit; after a crash or `kill -9`, run `sudo ./goSpoof -fT`.
 
-For NON-Docker, After running iptable rules, cd into cmd and build the website
+**Best disguise:** 65,535 open ports look like a decoy to a careful visitor. `-focus` opens only the 15 ports one Linux server could plausibly have:
 
-```bash
-cd GoSpoof/cmd
-go run setup.go
-cd gospoof
-```
+    sudo ./goSpoof -sT -focus -WebUI
 
-The executable "goSpoof" should already exist in the directory - if not, rebuild it using the following: 
+**Also cut attackers off from your real ports.** Allow-list yourself first:
 
-```bash
-go build -o goSpoof
-```
+    sudo ./goSpoof -sT -focus -block -allow YOUR.IP.HERE
 
-Run the executable
+The dashboard is on http://localhost:3000, for this machine only. From elsewhere: `ssh -L 3000:localhost:3000 yourserver`. For a summary, run `./goSpoof report`.
 
-```bash
-./goSpoof
-```
+## What a visitor meets
 
-Move it into bin using the following command: 
+| They try | They get |
+|---|---|
+| Connecting to any port | A banner that never changes for that port |
+| HTTP, TLS or SSH on an odd port | That protocol, answered properly |
+| Guessing passwords | Slower and slower refusals. After 16 to 40 guesses, one common password works. A random one never does |
+| A planted password | A login, and an alert: nobody else could know it |
+| SSH or telnet | An imitation shell with files, history, `sudo` and logs |
+| `ssh` onward, or `ssh -J` | Another imaginary host, which leads to two more, without end |
+| Calling out with `curl` or `wget` | A timeout after about 20 seconds |
+| `handover.enc` | Real AES encryption with a short PIN: about 10,000 slow tries for the outer layer, up to 100,000 for the inner |
+| Password hashes | Random data that can never be cracked |
+| The handover log | 840 pages with one login scattered over six of them |
+| Emergency access | A Tetris-style game that cannot be won, with different rules each time |
+| Your real ports | A planted "pentest report" that calls them monitored canaries |
 
-```bash
-cp ./goSpoof bin
-```
+SSH, telnet, FTP, SMTP, POP3, IMAP, HTTP(S), MySQL, PostgreSQL and Redis have their own imitation. Other ports use the signature list.
 
-## Usage and CLI Structure
+## Options
 
-```python
-Usage of ./goSpoof:
-  -D string
-        run as daemon process (default None)
-  -Y string
-        load configuration from yaml file (default None)
-  -fT string
-        reset iptables (default None)
-  -i string
-        ip : Bind to a particular IP address (default if none specified, goSpoof will grab your IP)
-  -l string
-        file_path : log port scanning alerts to a file (default None)
-  -p string
-        port : bind to a particular PORT number (default "4444")
-  -r string
-        port range for iptables to redirect from. Format is (low port):(high port) Must be used with -sT arg (default "1:65535")
-  -s string
-        file_path : go-spoof service signature regex. file (default None)
-  -sP string
-        Provide a range of ports (1-10) or a list of ports 1,9,32, or a single port (default "1-65535")
-  -sT string
-        setup iptables to bind to a single port (bind to this port using -p). Specify specific range of ports to redirect FROM with -r (default None)
-  -w string
-        specify a number of seconds to wait between sending signatures. Significantly slows down scanning with -sV
-  -v string
-        be verbose (default None)
-  -honey
-      Use -honey Y to activate a Honeypot Mode. This will give you an attackers IP as well as the date and time of the attack and what payloads were sent. This is then saved in honeypot.log
-  -t
-      Assign a value 1-5 to thottle time for a scan 1 = 5 minutes and doubles through each level to 5 = 80 minutes
-  -rg
-      Tunnels an intruders attacks back at them. This is a stand alone flag NO OTHER flags should be used with Rubber glue. Saves the hash and plain text in a captures directory.
-  -e 
-      Excludes ports that are specified
-  --boot
-      Saves flags used and starts go-spoof as configured with said flags, on boot.
-  -rm
-      Removes all flags used on boot as well as the saved config file and deletes the gospoof.service. A complete fresh start
-  --WebUI
-      This launches the GoSpoof Command Center. To run the website without the entire GoSpoof tool running, simply cd .. then cd Web/Server then do node server.js. Open up a browser of your choice and go to http://localhost:3000
+| Flag | Meaning |
+|---|---|
+| `-sP 21,22,8000-8100` | Ports to answer on with `-sT` (default: all) |
+| `-e 22,443` | Extra ports to leave alone |
+| `-slow 2` | Double every delay |
+| `-l FILE` | Event log, one JSON object per line |
+| `-data FILE` | Keeps names, banners and passwords the same after a restart |
+| `-webhook URL` | POST each alert as JSON |
+| `-canary-file FILE` | Hand out a canary credential after 5 lost games |
+| `-block-score 60`, `-block-for 1h` | When and how long to block |
+| `-Y FILE` | Read flags from a file of `flag: value` lines |
+| `-boot`, `-rm` | Install or remove a systemd service |
 
+## Changed from the original
 
+- `-rg` (Rubber Glue) is gone. It opened SSH connections back to the caller, who is often a hacked bystander.
+- `-honey`, `-w`, `-t` and `-D` are gone. Honeypot mode is always on, `-slow` sets the pace, and `-boot` runs it in the background.
+- `-sT` and `-WebUI` are plain switches without a value.
+- `root`/`root` no longer works on the first try, and `ssh host command` now does.
+- The dashboard is built in; Node.js is not needed.
 
-      Example yaml configuration file
+## Safety and limits
 
-# Minimal, sane defaults — uses your IP and turns on the WebUI
-ip: "192.xxx.xxx.xxx"
-port: "4444"
+- The shell only computes text. It runs nothing, reads no real files, relays no mail and opens no connections. The program itself only contacts your `-webhook`.
+- Use a machine with nothing valuable on it. This is new code that talks to attackers.
+- The event log contains what attackers type, passwords included. Keep it private.
+- It has not been tested against a live ARTEX agent. Signs of ARTEX are easy to change, so `automated-attacker` means behaviour matched but the tool is unknown.
+- An expert can still tell: the SSH library's list of algorithms differs slightly from real OpenSSH, and the shell knows only common commands.
+- Addresses are shared by many people. Keep blocks short.
 
-serviceSignaturePath: "../tools/portspoof_signatures"
-
-# Behavior
-honeypotMode: "Y"        # "Y" or "N"
-spoofPorts: "1-65535"
-excludedPorts: "22,80,443"
-throttleLevel: "0"       # 0 disables throttling
-sleep: "0"
-rubberGlueMode: "N"      # leave "N" unless you want RG mode only
-
-# No iptables changes by default
-startTables: " "
-tablesRange: "1:65535"
-flushTables: " "
-
-# Extras
-webUI: true              # launches http://localhost:3000
-boot: false
-rm: false
-
-```
-
-<div align="center">
-
-Made with ❤️ by Black Hills Infosec
+Test with `go test .`

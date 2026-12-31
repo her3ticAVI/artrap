@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>GoSpoof</title>
+<style>
+:root{color-scheme:light dark;--line:light-dark(#d5d9de,#343a42);--dim:light-dark(#59636e,#9aa5b1);--hot:light-dark(#b3261e,#ff8a80)}
+body{font:15px/1.5 system-ui,sans-serif;margin:0 auto;max-width:1200px;padding:24px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:32px 0 8px}
+.sum{display:flex;gap:32px;flex-wrap:wrap;margin:20px 0}.sum b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.sum span,small{color:var(--dim)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--dim);white-space:nowrap}td.n{font-variant-numeric:tabular-nums}td.d{font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}.hot{color:var(--hot);font-weight:600}
+</style>
+<h1>GoSpoof</h1><div class="sum" id="sum"></div>
+<h2>Visitors</h2><div class="wrap"><table><thead><tr><th>Address<th>Verdict<th>Score<th>Time held<th>Hosts deep<th>Logins<th>Commands<th>Moves<th>Evidence</thead><tbody id="v"></tbody></table></div>
+<h2>Latest activity</h2><div class="wrap"><table><thead><tr><th>Time<th>Address<th>Port<th>Kind<th>Detail</thead><tbody id="e"></tbody></table></div>
+<script>
+const span=s=>s<60?Math.round(s)+" s":s<3600?Math.floor(s/60)+" min":(s/3600).toFixed(1)+" h";
+// Everything shown here was written by attackers: only ever use textContent.
+const row=(to,cells)=>{const r=document.createElement("tr");for(const[t,c]of cells){const d=document.createElement("td");d.textContent=t;if(c)d.className=c;r.append(d)}to.append(r)};
+async function go(){try{const s=await(await fetch("/api/state")).json();
+const n=document.getElementById("sum");n.textContent="";
+for(const[k,x]of[["visitors",s.visitors.length],["likely ARTEX",s.visitors.filter(v=>v.verdict=="artex-likely").length],["delay served",span(s.visitors.reduce((a,v)=>a+v.held_seconds,0))]]){const d=document.createElement("div"),b=document.createElement("b"),l=document.createElement("span");b.textContent=x;l.textContent=k;d.append(b,l);n.append(d)}
+const v=document.getElementById("v");v.textContent="";for(const x of s.visitors)row(v,[[x.ip],[x.verdict||"-",x.verdict=="artex-likely"?"hot":""],[x.score,"n"],[span(x.held_seconds),"n"],[x.depth,"n"],[x.logins,"n"],[x.commands,"n"],[x.moves,"n"],[(x.evidence||[]).join("; ")]]);
+const e=document.getElementById("e");e.textContent="";for(const x of s.events.reverse().slice(0,100))row(e,[[new Date(x.time).toLocaleTimeString(),"n"],[x.ip],[x.port||"","n"],[x.kind],[x.detail||(x.visitor?x.visitor.verdict+": "+(x.visitor.evidence||[]).join("; "):""),"d"]]);
+}catch(x){}setTimeout(go,3000)}go()
+</script></html>

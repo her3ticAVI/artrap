@@ -1,0 +1,10 @@
+GoSpoof
+Copyright Black Hills Information Security and the GoSpoof contributors.
+Licensed under the Apache License, Version 2.0. See LICENSE.md.
+
+This is a modified version. The Go program was rewritten; the service
+signature list (cmd/gospoof/signatures.txt) is unchanged from the original.
+It is not published or endorsed by Black Hills Information Security.
+
+cmd/gospoof/vendor holds golang.org/x/crypto and golang.org/x/sys under their
+own BSD-style licence, included there.

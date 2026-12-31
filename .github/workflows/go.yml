@@ -26,19 +26,13 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: cmd/gospoof/go.mod
-          cache: true
-          cache-dependency-path: cmd/gospoof/go.sum
-
-      - name: Ensure deps
-        run: |
-          go mod tidy
-          go list -m all
+          cache: false
 
       - name: Build
         run: go build -v -o goSpoof .
 
       - name: Test
-        run: go test ./... -race
+        run: go vet . && go test -race .
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
