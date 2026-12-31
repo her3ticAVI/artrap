@@ -21,6 +21,7 @@ var unlikely = regexp.MustCompile(`(?i)windows|microsoft|win32|win95|winnt|honey
 func parseSignatures(text string, all bool) []signature {
 	var out []signature
 	for _, l := range strings.Split(text, "\n") {
+		l = strings.TrimSuffix(l, "\r") // a checkout on Windows can add these
 		if len(l) < 12 || (!all && (unlikely.MatchString(l) || strings.HasPrefix(l, "HTTP") || strings.HasPrefix(l, "SSH") || !strings.HasSuffix(l, `\n`))) {
 			continue
 		}

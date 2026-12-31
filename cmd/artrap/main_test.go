@@ -56,6 +56,9 @@ func TestEveryPortHasAStableBanner(t *testing.T) {
 	if len(a.sigs) < 1000 {
 		t.Fatal("too few signatures:", len(a.sigs))
 	}
+	if n := len(parseSignatures(strings.ReplaceAll(builtinSignatures, "\n", "\r\n"), false)); n != len(a.sigs) {
+		t.Fatal("Windows line endings lose signatures:", n)
+	}
 	kinds := map[string]bool{}
 	for p := 1; p <= 65535; p++ {
 		b := a.banner(p)
