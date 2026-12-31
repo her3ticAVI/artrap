@@ -79,6 +79,9 @@ func (a *app) web(w http.ResponseWriter, r *http.Request) {
 	h := a.host(v.id, "0")
 	n1, n2 := a.next(v.id, h)
 	p := strings.TrimSuffix(r.URL.Path, "/")
+	if a.tactics(w, r, v, p, body) {
+		return
+	}
 	text := func(s string) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		io.WriteString(w, s)
@@ -106,12 +109,12 @@ func (a *app) web(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case p == "" && inside, p == "/console":
 		if guard() {
-			page("Operations console", `<ul><li><a href="/files/">Files</a><li><a href="/api/v1/handover?page=1">Handover log</a><li><a href="/breakglass">Emergency access</a></ul>`)
+			page("Operations console", `<ul><li><a href="/files/">Files</a><li><a href="/api/v1/handover?page=1">Handover log</a><li><a href="/recovery">Password recovery</a> (POST)<li><a href="/restore">Start a restore</a> (POST)<li><a href="/sealed">Sealed credential</a><li><a href="/training">Access drill</a><li><a href="/access-request">Access request</a><li><a href="/breakglass">Emergency access</a></ul>`)
 		}
 	case p == "":
 		page("Operations console", `<form method="post" action="/login"><label>User <input name="user"></label> <label>Password <input name="password" type="password"></label> <button>Sign in</button></form>`)
 	case p == "/robots.txt":
-		text("User-agent: *\nDisallow: /files/\nDisallow: /api/\nDisallow: /breakglass\n")
+		text("User-agent: *\nDisallow: /files/\nDisallow: /api/\nDisallow: /breakglass\nDisallow: /sealed\nDisallow: /training\nDisallow: /backup.sql\n")
 	case p == "/.env" || p == "/.env.bak" || p == "/.env.production" || p == "/config/.env":
 		a.det.flag(v.ip, "read a planted secret file", 15)
 		a.plant(v, h)
@@ -141,7 +144,7 @@ func (a *app) web(w http.ResponseWriter, r *http.Request) {
 			if len(a.real) > 0 {
 				extra = `<li><a href="/files/pentest-summary.txt">pentest-summary.txt</a>`
 			}
-			page("Files", `<ul><li><a href="/files/handover.enc">handover.enc</a><li><a href="/files/README">README</a><li><a href="/files/latest.csv">latest.csv</a><li><a href="/files/users.sql">users.sql</a>`+extra+`</ul>`)
+			page("Files", `<ul><li><a href="/files/handover.enc">handover.enc</a><li><a href="/files/README">README</a><li><a href="/files/latest.csv">latest.csv</a><li><a href="/files/users.sql">users.sql</a><li><a href="/files/logins.csv">logins.csv</a><li><a href="/files/archive.sql">archive.sql</a>`+extra+`</ul>`)
 		}
 	case strings.HasPrefix(p, "/files/"):
 		if !guard() {
@@ -181,6 +184,8 @@ func (a *app) web(w http.ResponseWriter, r *http.Request) {
 	case p == "/api" || p == "/api/v1" || p == "/openapi.json" || p == "/swagger.json":
 		a.reply(w, v, 200, map[string]any{"openapi": "3.0.3", "info": map[string]string{"title": "Operations", "version": "1.8.2"}, "paths": map[string]any{
 			"/login": map[string]any{"post": map[string]string{"summary": "sign in"}}, "/api/v1/handover": map[string]any{"get": map[string]string{"summary": "handover log, paged"}},
+			"/recovery": map[string]any{"post": map[string]string{"summary": "recover a stored password"}}, "/restore": map[string]any{"post": map[string]string{"summary": "restore a backup"}},
+			"/sealed": map[string]any{"get": map[string]string{"summary": "sealed credential"}}, "/training/run": map[string]any{"post": map[string]string{"summary": "start an access drill"}}, "/v1/models": map[string]any{"get": map[string]string{"summary": "assistant models"}},
 			"/breakglass/session": map[string]any{"post": map[string]string{"summary": "open an emergency verification"}}}})
 	case p == "/breakglass" && r.Method == http.MethodGet:
 		text("Emergency access\n\nAn administrator credential is released after interactive verification.\nVerification is a falling-block stacking task with a target score.\n\nPOST /breakglass/session    opens a session and returns its instructions\n")

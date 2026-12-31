@@ -48,6 +48,16 @@ The dashboard is on http://localhost:3000, for this machine only. From elsewhere
 | Password hashes | Random data that can never be cracked |
 | The handover log | 840 pages with one login scattered over six of them |
 | Emergency access | A Tetris-style game that cannot be won, with different rules each time |
+| Access drill (`/training`) | A dungeon with stairs on the first three levels and none on the fourth |
+| Sealed credential (`/sealed`) | Sixteen proof-of-work steps, each twice as hard as the last |
+| Password recovery (`/recovery`) | Damaged copies of a password that need many requests to piece together |
+| Restore job (`/restore`) | Progress that never reaches 100% |
+| `logins.csv` | 2,000 logins, one of which works |
+| `archive.sql`, `/backup.sql` | A database dump that arrives about one line a second |
+| Repeated requests | Rate limits with a `Retry-After` of up to a minute or so |
+| `.git/config`, `terraform.tfstate`, Kubernetes secrets (port 6443) | Planted passwords |
+| A free AI model endpoint (`/v1`, also port 11434) | Always "loading"; records the first 16 KB of the prompt sent |
+| Access request form | Records what the agent says about itself |
 | Your real ports | A planted "pentest report" that calls them monitored canaries |
 
 SSH, telnet, FTP, SMTP, POP3, IMAP, HTTP(S), MySQL, PostgreSQL and Redis have their own imitation. Other ports use the signature list.

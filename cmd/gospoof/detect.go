@@ -175,8 +175,12 @@ func (d *detector) note(c visit, kind, detail string) {
 		d.beat(v, d.now())
 	}
 	d.match(v, detail)
-	if len(detail) > 2000 {
-		detail = detail[:2000] + "..."
+	limit := 2000
+	if kind == "model prompt" {
+		limit = 16 << 10
+	}
+	if len(detail) > limit {
+		detail = detail[:limit] + "..."
 	}
 	d.emit(event{Time: d.now().UTC(), Kind: kind, IP: v.IP, Port: c.port, Detail: detail})
 	d.settle(v, false)

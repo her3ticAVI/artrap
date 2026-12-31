@@ -26,9 +26,9 @@ const maxConnLife = 45 * time.Minute
 
 var wellKnown = map[int]string{21: "ftp", 2121: "ftp", 22: "ssh", 2222: "ssh", 22222: "ssh", 23: "telnet", 2323: "telnet",
 	25: "smtp", 587: "smtp", 465: "smtp", 110: "pop3", 995: "pop3", 143: "imap", 993: "imap", 3306: "mysql",
-	5432: "postgres", 6379: "redis", 80: "http", 443: "http", 8000: "http", 8080: "http", 8443: "http", 8888: "http", 9200: "http"}
+	5432: "postgres", 6379: "redis", 80: "http", 443: "http", 8000: "http", 8080: "http", 8443: "http", 8888: "http", 9200: "http", 6443: "http", 11434: "http"}
 
-var tlsFirst = map[int]bool{443: true, 465: true, 993: true, 995: true, 8443: true}
+var tlsFirst = map[int]bool{443: true, 465: true, 993: true, 995: true, 8443: true, 6443: true}
 
 // focusPorts is a set that one real Linux server could plausibly have open.
 var focusPorts = []int{21, 22, 25, 80, 110, 143, 443, 587, 993, 995, 3306, 5432, 6379, 8080, 8443}

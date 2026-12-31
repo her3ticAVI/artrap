@@ -34,6 +34,9 @@ type app struct {
 	conns    map[string]int
 	total    int
 	crack    chan struct{}
+	paces    map[string]*pacer
+	runs     map[string]*dungeon
+	drips    chan struct{}
 }
 
 const (
@@ -45,7 +48,7 @@ const (
 func newApp(key []byte, det *detector) *app {
 	return &app{key: key, born: time.Now(), det: det, slow: 1, after: 5, logins: map[string]*loginState{}, issued: map[string]string{},
 		games: map[string]*playing{}, finished: map[string]int{}, vaults: map[string]string{}, conns: map[string]int{},
-		crack: make(chan struct{}, 2)}
+		crack: make(chan struct{}, 2), paces: map[string]*pacer{}, runs: map[string]*dungeon{}, drips: make(chan struct{}, maxDrips)}
 }
 
 // visit is one connection from one address to one port.
