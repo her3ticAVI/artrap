@@ -133,7 +133,7 @@ SSH, telnet, FTP, SMTP, POP3, IMAP, HTTP(S), MySQL, PostgreSQL and Redis have th
 - The shell only computes text. It runs nothing, reads no real files, relays no mail and opens no connections. The program itself only contacts the alert destinations you list.
 - Use a machine with nothing valuable on it. This is new code that talks to attackers.
 - The event log contains what attackers type, passwords included. Keep it private.
-- The alert formats were tested against stand-in receivers, not the real products; run `-test-alerts` with yours. The Windows build was tested under Wine, not on Windows itself.
+- The alert formats were tested against stand-in receivers, not the real products; run `-test-alerts` with yours. The automated tests pass on Linux and Windows Server; `-block` on Windows has not been tried on a live machine.
 - It has not been tested against a live ARTEX agent. Signs of ARTEX are easy to change, so `automated-attacker` means behaviour matched but the tool is unknown.
 - An expert can still tell: the SSH library's list of algorithms differs slightly from real OpenSSH, and the shell knows only common commands.
 - Addresses are shared by many people. Keep blocks short.
