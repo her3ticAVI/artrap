@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/banner.svg" alt="Artrap" width="100%"></p>
+<p align="center"><img src="assets/banner.gif" alt="Game of Life cells settling into the word Artrap" width="100%"></p>
 
 <h3 align="center">Catch ARTEX. Waste its time.</h3>
 
@@ -55,7 +55,3 @@ One line each in a [config file](integrations/alerts.example.conf). [How to set 
 ## Good to know
 
 Run it on a machine with nothing valuable on it. Artrap is new and hasn't yet been measured against a live ARTEX agent. If you run that test in your lab, [share the result](CONTRIBUTING.md), good or bad.
-
-## Credits
-
-A modified version of [GoSpoof by Black Hills Information Security](https://github.com/blackhillsinfosec/GoSpoof), who built the original and its signature list. This project is independent and not endorsed by them. [Apache 2.0](LICENSE.md).
